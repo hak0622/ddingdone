@@ -4,6 +4,7 @@ import { FixedBottomCTA, TextField, Top } from '@toss/tds-mobile'
 import { useUserStore } from '../store/userStore'
 import { signInAnonymously } from '../lib/firebase'
 import { finishDeferredAnonymousSignIn } from '../lib/accountCleanup'
+import { safeNextPath } from '../lib/safeRedirect'
 
 const NICKNAME_KEY = 'ddingdone_nickname'
 
@@ -29,8 +30,8 @@ export default function Onboarding() {
       setUser(nextUid, trimmed)
       // 앱인토스 "앱 내 기능" 딥링크 등으로 닉네임 없이 들어왔다가 온보딩으로
       // 빠진 경우, 완료 후 원래 가려던 화면으로 이어서 보낸다.
-      const next = searchParams.get('next')
-      navigate(next && next.startsWith('/') ? next : '/', { replace: true })
+      // `next`는 외부 링크로 들어온 값이라 앱 안의 경로일 때만 따른다.
+      navigate(safeNextPath(searchParams.get('next')), { replace: true })
     } catch {
       setError(true)
       setStarting(false)
