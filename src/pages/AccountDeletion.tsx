@@ -350,9 +350,7 @@ export default function AccountDeletion() {
             </p>
             <ul style={{ margin: '24px 0', paddingLeft: 20, color: '#555', fontSize: 14, lineHeight: 1.9 }}>
               <li>혼자 사용한 정산방은 비용 내역과 사진까지 모두 삭제돼요.</li>
-              <li>
-                다른 참여자가 있는 정산방은 유지돼요. 기존 형식의 방은 방장 권한 이전이 필요할 수 있어요.
-              </li>
+              <li>다른 참여자가 있는 정산방은 유지돼요.</li>
               <li>완료된 정산 기록은 유지되지만 내 정보는 알아볼 수 없도록 처리돼요.</li>
             </ul>
             <PrimaryButton disabled={loading} onClick={handlePreview}>

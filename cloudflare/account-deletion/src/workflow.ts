@@ -11,7 +11,6 @@ import {
   setWithdrawalLockStatus,
   updateWithdrawalRequestStatus,
 } from './firestore'
-import { buildWithdrawalPreview } from './preview'
 import type { FirestoreRecord, WithdrawalMeetingPreview, WithdrawalWorkflowParams } from './types'
 import { previewFromManifest } from './withdrawal'
 
@@ -91,7 +90,6 @@ async function processMeeting(
   meeting: WorkflowMeetingPlan,
 ): Promise<ProcessedMeetingResult> {
   const processed = await step.do(`process meeting ${meeting.meetingId}${meeting.revision ? ` ${meeting.revision}` : ''}`, RETRY, async () => {
-    const startedAt = Date.now()
     const accessToken = await createGoogleAccessToken(
       env.FIREBASE_CLIENT_EMAIL,
       env.FIREBASE_PRIVATE_KEY,
