@@ -1,8 +1,8 @@
 import { useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Top } from '@toss/tds-mobile'
+import { Asset, Top } from '@toss/tds-mobile'
 import { useUserStore } from '../store/userStore'
-import { useMeetingListView, useMeetings } from '../hooks/useMeetings'
+import { useHasAnyMeeting, useMeetingListView, useMeetings } from '../hooks/useMeetings'
 import type { MeetingListItem } from '../hooks/useMeetings'
 import MeetingPhotoThumbnail from '../components/MeetingPhotoThumbnail'
 
@@ -26,6 +26,9 @@ export default function Home() {
   const { meetings, loading, error, retry } = useMeetings(uid, {
     kind: 'home', start: monthStart(year, month), end: monthStart(year, month + 1),
   })
+  // 모임이 하나도 없는 신규 사용자에게는 달력 대신 만들기 안내만 보여준다.
+  // 월별 조회로는 알 수 없어서 따로 한 번 확인하고, 확인 전에는 달력을 보여준다.
+  const hasAnyMeeting = useHasAnyMeeting(uid)
 
   const meetingsByDate = useMemo(() => {
     const map: Record<string, MeetingListItem[]> = {}
@@ -62,11 +65,68 @@ export default function Home() {
 
   const selectedMeetings = selectedDate ? (meetingsByDate[selectedDate] ?? []) : []
 
+  if (hasAnyMeeting === false) {
+    return (
+      <>
+        <Top title={<Top.TitleParagraph size={22}>홈</Top.TitleParagraph>} />
+        <div style={{ padding: '0 20px 100px' }}>
+          <section
+            aria-label="새 정산방 만들기 안내"
+            style={{
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              height: 'calc(100vh - 56px - 60px)',
+              justifyContent: 'center',
+              padding: '0 4px',
+            }}
+          >
+            <div style={{ width: 64, height: 64, marginBottom: 16, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <Asset.Icon
+                frameShape={Asset.frameShape.CleanW100}
+                backgroundColor="transparent"
+                name="icon-bnpl-fill"
+                aria-hidden={true}
+                ratio="1/1"
+              />
+            </div>
+            <p style={{ fontSize: 20, fontWeight: 700, margin: '0 0 8px', color: '#191919', textAlign: 'center' }}>모임 정산을 쉽게</p>
+            <p style={{ fontSize: 14, color: '#8b8b8b', margin: '0 0 20px', textAlign: 'center', lineHeight: 1.6, whiteSpace: 'pre-line' }}>{'모임 비용을 빠르게 계산하고\n사진으로 추억을 기록해보세요'}</p>
+            <button
+              onClick={() => navigate(`/meetings/new?date=${todayStr}`)}
+              style={{
+                width: '100%',
+                padding: '16px 0',
+                fontSize: 16,
+                fontWeight: 700,
+                border: 'none',
+                borderRadius: 14,
+                background: '#3182F6',
+                color: '#fff',
+                cursor: 'pointer',
+              }}
+            >
+              새 정산방 만들기
+            </button>
+          </section>
+        </div>
+      </>
+    )
+  }
+
   return (
     <>
       <Top title={<Top.TitleParagraph size={22}>홈</Top.TitleParagraph>} />
       <div style={{ padding: '0 20px 100px' }}>
-        {loading && <p role="status">모임을 불러오는 중이에요.</p>}
+        {/* 달을 넘길 때마다 잠깐 나타나 달력이 밀리므로 화면에서는 숨기고 스크린 리더에만 알린다. */}
+        {loading && (
+          <p
+            role="status"
+            style={{ position: 'absolute', width: 1, height: 1, margin: -1, padding: 0, overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap', border: 0 }}
+          >
+            모임을 불러오는 중이에요.
+          </p>
+        )}
         {error && <p role="alert">모임을 불러오지 못했어요. <button onClick={retry}>다시 시도</button></p>}
         {/* 월 네비게이션 */}
         <div

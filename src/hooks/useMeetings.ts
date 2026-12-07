@@ -1,5 +1,5 @@
-import { useCallback, useSyncExternalStore } from 'react'
-import { onSnapshot } from 'firebase/firestore'
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
+import { collection, getDocsFromServer, limit, onSnapshot, query, where } from 'firebase/firestore'
 import { db } from '../lib/firebase'
 import { meetingListQuery, PAGE_SIZE, type MeetingListScope } from '../lib/meetingListQuery'
 export type { HistoryPage, MeetingStatusFilter } from '../lib/meetingListQuery'
@@ -102,8 +102,10 @@ function startListening(entry: Entry, scope: MeetingListScope) {
       hasPrevious: scope.kind === 'history' && (before ? hasExtra : !!scope.page),
       hasNext: scope.kind === 'history' && (before || hasExtra),
     })
-  }, () => {
+  }, (err) => {
     if (!current) return
+    // 화면에는 일반 문구만 보이므로, 원인(색인 미생성, 권한 등)은 콘솔에서 확인한다.
+    console.error(`[meetings:${scope.kind}] 조회 실패`, (err as { code?: string } | undefined)?.code, err?.message)
     for (const { id } of entry.state.meetings) forgetMeetingPhoto(entry.uid, id)
     update({ ...idle, error: true })
   })
@@ -145,4 +147,21 @@ export function useMeetings(uid: string, scope: MeetingListScope) {
     if (entry?.key === key) startListening(entry, scope)
   }
   return { ...state, retry }
+}
+
+/**
+ * 내 모임이 하나라도 있는지 한 번만 확인한다. (읽기 1회, 복합 색인 불필요)
+ * 확인 전이거나 실패하면 null을 돌려주므로 호출하는 쪽은 "없음"으로 단정하지 않는다.
+ */
+export function useHasAnyMeeting(uid: string, refreshKey?: unknown) {
+  const [result, setResult] = useState<{ uid: string; has: boolean } | null>(null)
+  useEffect(() => {
+    if (!uid) return
+    let cancelled = false
+    getDocsFromServer(query(collection(db, 'meetings'), where('memberUids', 'array-contains', uid), limit(1)))
+      .then((snap) => { if (!cancelled) setResult({ uid, has: !snap.empty }) })
+      .catch(() => { if (!cancelled) setResult(null) })
+    return () => { cancelled = true }
+  }, [uid, refreshKey])
+  return result?.uid === uid ? result.has : null
 }
