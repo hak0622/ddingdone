@@ -11,6 +11,7 @@ import { COLORS } from '../styles/tokens'
 import { saveMeetingPhoto } from '../lib/meetingPhoto'
 import { forgetMeetingPhoto, useMeetingPhoto } from '../hooks/useMeetingPhoto'
 import { shareInviteLink } from '../lib/bridge'
+import { logClick } from '../lib/analytics'
 import { forgetMeeting, refreshMeeting, useMeeting, type Expense } from '../hooks/useMeeting'
 import { useUserStore } from '../store/userStore'
 
@@ -85,8 +86,14 @@ export default function MeetingDetail() {
     return () => { if (pendingPreview) URL.revokeObjectURL(pendingPreview) }
   }, [pendingPreview])
 
+  function openPhotoPicker() {
+    if (id) logClick('room_add_photo', { meeting_id: id, has_photo: !!photoSrc })
+    fileInputRef.current?.click()
+  }
+
   async function handleShare() {
     if (!id) return
+    logClick('room_invite', { meeting_id: id })
     try {
       await shareInviteLink(id)
     } catch (err) {
@@ -527,7 +534,7 @@ export default function MeetingDetail() {
       <Top
         title={<Top.TitleParagraph size={22}>{meeting.name}</Top.TitleParagraph>}
         right={
-          !!myId ? (
+          myId ? (
             <button
               onClick={openManage}
               style={{
@@ -607,7 +614,7 @@ export default function MeetingDetail() {
           </div>
           {!isSettled && (
             <button
-              onClick={() => fileInputRef.current?.click()}
+              onClick={openPhotoPicker}
               style={{ position: 'absolute', bottom: 14, right: 14, padding: '5px 10px', fontSize: 12, fontWeight: 600, border: 'none', borderRadius: 8, background: 'rgba(0,0,0,0.45)', color: '#fff', cursor: 'pointer' }}
             >
               사진 변경
@@ -616,7 +623,7 @@ export default function MeetingDetail() {
         </div>
       ) : (
         <div
-          onClick={!isSettled ? () => fileInputRef.current?.click() : undefined}
+          onClick={!isSettled ? openPhotoPicker : undefined}
           style={{ position: 'relative', width: '100%', aspectRatio: '1 / 1', background: '#f5f5f5', cursor: isSettled ? 'default' : 'pointer' }}
         >
           <div
@@ -875,11 +882,14 @@ export default function MeetingDetail() {
       </div>
 
       <FixedBottomCTA
-        onClick={() =>
-          isSettled
-            ? navigate(`/meetings/${id}/settle`)
-            : navigate(`/meetings/${id}/expense`)
-        }
+        onClick={() => {
+          if (isSettled) {
+            navigate(`/meetings/${id}/settle`)
+            return
+          }
+          if (id) logClick('room_add_expense', { meeting_id: id })
+          navigate(`/meetings/${id}/expense`)
+        }}
       >
         {isSettled ? '정산 결과 보기' : '비용 추가하기'}
       </FixedBottomCTA>

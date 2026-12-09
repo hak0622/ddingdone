@@ -18,6 +18,7 @@ import TermsOfService from './pages/TermsOfService'
 import PrivacyPolicy from './pages/PrivacyPolicy'
 import AccountDeletion from './pages/AccountDeletion'
 import { recoverPendingAccountCleanup, shouldDeferAnonymousSignIn } from './lib/accountCleanup'
+import { logInviteOpen } from './lib/analytics'
 
 const NICKNAME_KEY = 'ddingdone_nickname'
 
@@ -35,6 +36,8 @@ function AppInit() {
         // 이전 탈퇴 직후 앱이 종료되어 로컬 정리가 끝나지 않았다면 새 익명
         // 계정을 만들기 전에 이전 인증 세션과 Firestore 캐시부터 제거한다.
         await recoverPendingAccountCleanup()
+        // 초대 링크로 들어왔다면 기록한다. 닉네임이 없으면 띵돈을 처음 쓰는 사람이다.
+        logInviteOpen(searchParams.get('meeting'), !localStorage.getItem(NICKNAME_KEY))
         if (shouldDeferAnonymousSignIn()) {
           setUser('', '')
           setReady(true)

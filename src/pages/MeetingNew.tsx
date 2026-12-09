@@ -6,6 +6,7 @@ import { participantRoomRequest } from '../lib/participantRooms'
 import { useUserStore } from '../store/userStore'
 import ResultScreen from '../components/ResultScreen'
 import { shareInviteLink } from '../lib/bridge'
+import { logClick } from '../lib/analytics'
 
 function getTodayString(): string {
   const d = new Date()
@@ -51,10 +52,14 @@ export default function MeetingNew() {
         title={`${name.trim()}을 만들었어요!`}
         subtitle="친구들을 초대하고 비용을 함께 기록해보세요"
         onInvite={async () => {
+          logClick('room_created_invite_now', { meeting_id: createdId })
           try { await shareInviteLink(createdId) } catch { /* 공유 취소 무시 */ }
           navigate(`/meetings/${createdId}`)
         }}
-        onConfirm={() => navigate(`/meetings/${createdId}`)}
+        onConfirm={() => {
+          logClick('room_created_invite_later', { meeting_id: createdId })
+          navigate(`/meetings/${createdId}`)
+        }}
       />
     )
   }
